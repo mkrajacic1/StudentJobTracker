@@ -19,6 +19,22 @@ class TrackerError(Exception):
     """A general exception class for tracker service errors"""
 
 
+def notify_new_modified_jobs(pool: ConnectionPool, new_jobs: list[JobPosting], modified_jobs: list[JobPosting]) -> None:
+    try:
+        with pool.connection() as conn:
+            tracked_categories = jobs.fetch_categories_status(conn)
+    except PoolTimeout as exc:
+        raise DatabaseServiceError("Unable to get connection from the pool while updating job state") from exc
+    except DatabaseError as exc:
+        raise DatabaseServiceError("A database error occurred trying to fetch tracked categories") from exc
+
+    tracked_categories = {category["category_id"] for category in tracked_categories if category["tracked_status"]}
+
+    tracked_new_jobs = [job for job in new_jobs if job.category_id in tracked_categories]
+    tracked_modified_jobs = [job for job in modified_jobs if job.category_id in tracked_categories]
+    telegram.jobs_updates_notify(tracked_new_jobs, tracked_modified_jobs)
+
+
 def find_deleted_jobs(jobs_from_snapshot: list[DictRow], scraped_jobs: set[int]) -> list[int]:
     deleted_jobs = []
     for job in jobs_from_snapshot:
@@ -40,17 +56,25 @@ def find_new_and_modified_jobs(job_postings: list[JobPosting], snapshot_jobs_las
     return new_jobs, modified_jobs
 
 
-def update_job_state(pool: ConnectionPool, scraped_jobs: list[JobPosting]) -> tuple[list[JobPosting], list[JobPosting]]:
-    scraped_jobs_ids = {job.job_id for job in scraped_jobs}
+def track_jobs(pool: ConnectionPool, job_postings: list[JobPosting]):
+    scraped_jobs_ids = {job.job_id for job in job_postings}
     try:
         with pool.connection() as conn:
             db_snapshot_jobs = jobs.fetch_jobs_modified_time(conn)
-            snapshot_jobs_last_modified = {job["job_id"]: job["last_modified"] for job in db_snapshot_jobs}
+    except PoolTimeout as exc:
+        raise DatabaseServiceError("Unable to get connection from the pool while updating job state") from exc
+    except DatabaseError as exc:
+        raise DatabaseServiceError("A database error occurred trying to update job state") from exc
 
-            deleted_jobs = find_deleted_jobs(db_snapshot_jobs, scraped_jobs_ids)
+    deleted_jobs = find_deleted_jobs(db_snapshot_jobs, scraped_jobs_ids)
+    snapshot_jobs_last_modified = {job["job_id"]: job["last_modified"] for job in db_snapshot_jobs}
+    new_jobs, modified_jobs = find_new_and_modified_jobs(job_postings, snapshot_jobs_last_modified)
+
+    notify_new_modified_jobs(pool, new_jobs, modified_jobs)
+
+    try:
+        with pool.connection() as conn:
             jobs.delete_jobs(conn, deleted_jobs)
-
-            new_jobs, modified_jobs = find_new_and_modified_jobs(scraped_jobs, snapshot_jobs_last_modified)
             jobs.modify_jobs(conn, modified_jobs)
             jobs.insert_jobs(conn, new_jobs)
     except PoolTimeout as exc:
@@ -58,25 +82,6 @@ def update_job_state(pool: ConnectionPool, scraped_jobs: list[JobPosting]) -> tu
     except DatabaseError as exc:
         raise DatabaseServiceError("A database error occurred trying to update job state") from exc
 
-    return new_jobs, modified_jobs
-
-
-def track_jobs(pool: ConnectionPool, job_postings: list[JobPosting]):
-    try:
-        with pool.connection() as conn:
-            tracked_categories = jobs.fetch_categories_status(conn)
-    except PoolTimeout as exc:
-        raise DatabaseServiceError("Unable to get connection from the pool while fetching tracked categories") from exc
-    except DatabaseError as exc:
-        raise DatabaseServiceError("A database error occurred trying to fetch tracked categories") from exc
-    
-    tracked_categories = {category["category_id"] for category in tracked_categories if category["tracked_status"]}
-
-    new_jobs, modified_jobs = update_job_state(pool, job_postings)
-    tracked_new_jobs = [job for job in new_jobs if job.category_id in tracked_categories]
-    tracked_modified_jobs = [job for job in modified_jobs if job.category_id in tracked_categories]
-    telegram.jobs_updates_notify(tracked_new_jobs, tracked_modified_jobs)
-    
 
 def compare_categories(scraped_categories: list[JobCategory], db_categories: list[JobCategory]) -> list[JobCategory]:
     db_categories_by_id = {category.category_id: category for category in db_categories}
@@ -100,7 +105,7 @@ def monitor_categories(pool: ConnectionPool, scraped_categories: list[JobCategor
             # populate categories table in case of an empty database
             if not jobs.categories_count(conn):
                 jobs.populate_categories(conn, scraped_categories)
-                return 
+                return
 
             db_categories = jobs.fetch_categories(conn)
             modified_categories = compare_categories(scraped_categories, db_categories)
@@ -111,4 +116,4 @@ def monitor_categories(pool: ConnectionPool, scraped_categories: list[JobCategor
     except PoolTimeout as exc:
         raise DatabaseServiceError("Unable to get connection from the pool while monitoring job categories") from exc
     except DatabaseError as exc:
-        raise DatabaseServiceError("A database error occurred trying to monitor possible category changes") from exc        
+        raise DatabaseServiceError("A database error occurred trying to monitor possible category changes") from exc

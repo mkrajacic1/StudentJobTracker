@@ -11,5 +11,3 @@ def test_html_parser_from_contact():
     html = '<p>&nbsp;poslati molbu i životopis na <a href="mailto:abc@abc.com" rel="noopener noreferrer" target="_blank">abc@abc.com</a></p>'
     cleaned = "poslati molbu i životopis na abc@abc.com"
     assert text_from_html(html) == cleaned
-
-

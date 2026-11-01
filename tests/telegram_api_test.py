@@ -15,5 +15,3 @@ def test_missing_text_notification():
     with requests.Session() as se:
         with pytest.raises(requests.HTTPError):
             send_notification(se, message_text)
-
-    
