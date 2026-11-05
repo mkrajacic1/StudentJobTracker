@@ -134,12 +134,12 @@ def fetch_paginated_jobs(se: Session, total_pages: int) -> list[Any]:
     for page_num in range(2, total_pages + 1):
         time_ms= round(time.time_ns() / 1000000)
         page_params = {
-            "per_page": 30, 
+            "per_page": 30,
             "page": page_num,
             "timestamp": time_ms,
-            "allowed_sc": "true", 
-            "orderby": "modified", 
-            "filter_by_date": "true", 
+            "allowed_sc": "true",
+            "orderby": "modified",
+            "filter_by_date": "true",
             "order": "desc"
         }
         try:
@@ -152,7 +152,7 @@ def fetch_paginated_jobs(se: Session, total_pages: int) -> list[Any]:
             paginated_jobs.append(page_response.json())
         except JSONDecodeError as exc:
             raise ScraperError(f"Unable to decode response json from {page_num}. page of jobs") from exc
-        
+
         if page_num != total_pages:
             time.sleep(TIME_BETWEEN_REQUESTS)
 
@@ -166,7 +166,7 @@ def fetch_initial_jobs_data(se: Session, initial_jobs_url: str) -> Any:
         initial_jobs_response.raise_for_status()
     except RequestException as exc:
         raise ScraperError("An error occurred trying to fetch the initial jobs page") from exc
-    
+
     try:
         initial_jobs_data = initial_jobs_response.json()
     except JSONDecodeError as exc:
@@ -223,7 +223,7 @@ def scrape() -> tuple[list[JobPosting], list[JobCategory]]:
             raise ScraperError("Total pages key was not found in the initial jobs data json") from exc
         except (ValueError, TypeError) as exc:
             raise ScraperError("Wrong value for number of total job pages; expected int") from exc
-        
+
         time.sleep(TIME_BETWEEN_REQUESTS)
         paginated_jobs = fetch_paginated_jobs(se, total_pages)
 
@@ -235,12 +235,12 @@ def scrape() -> tuple[list[JobPosting], list[JobCategory]]:
         raise ScraperError("Initial jobs list key was not found in the jobs data json") from exc
 
     # need to flatten the jobs list to 1-D before parsing
-    paginated_jobs = [job for job_list in paginated_jobs for job in job_list] 
+    paginated_jobs = [job for job_list in paginated_jobs for job in job_list]
     try:
         all_jobs = parse_jobs(initial_jobs) + parse_jobs(paginated_jobs)
     except KeyError as exc:
         raise ScraperError("Invalid key encountered while parsing jobs") from exc
     except (ValueError, TypeError) as exc:
         raise ScraperError("Invalid value encountered while parsing jobs") from exc
-    
+
     return all_jobs, all_categories

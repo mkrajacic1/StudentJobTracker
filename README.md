@@ -20,7 +20,7 @@ and **Docker** for containerized deployment.
 ### Main features
 
 - Automated execution through **Windows Task Scheduler** or **cron**
-- Automated job classification into custom-defined categories using the Gemini Decisions API
+- Automated job classification into custom-defined categories using the **Gemini Decisions API**
 - CLI for managing pre-defined job categories tracking
 - Telegram notifications for new and updated jobs, as well as system status alerts
 - Docker-based deployment for portability across different environments
@@ -64,10 +64,17 @@ cd StudentJobTracker
 cp .env.example .env
 ```
 
+Store your bot **authentication token** in .env.
+
+```env
+TELEGRAM_BOT_TOKEN=<your-bot-token-goes-here>
+```
+
+#### Custom categories YAML configuration
+
 Create the **cutsom-categories.yaml** file inside the project directory.
-While custom defined job categories and LLM inference are optional,
-the configuration file is mandatory, and the template has the feature
-disabled by default.
+While custom defined job categories and LLM inference are optional
+(the feature is disabled by default), the configuration file is mandatory.
 
 ```bash
 # Inside the StudentJobTracker directory
@@ -75,15 +82,7 @@ cp custom-categories.example.yaml custom-categories.yaml
 ```
 
 For more info on defining custom categories and automatic
-LLM classification feature go to [Automated Gemini job classification](#automated_gemini_job_classification)
-
-Store your bot **authentication token** in .env.
-
-```env
-TELEGRAM_BOT_TOKEN=<your-bot-token-goes-here>
-```
-
-Optionally edit the database environment variables.
+LLM classification feature go to [Gemini job classification](#gemini-job-classification-into-custom-defined-categories)
 
 #### Get the Telegram chat id
 
@@ -117,7 +116,7 @@ If the available categories haven't been fetched yet, they can be retrieved auto
 docker compose run --rm manage_categories
 ```
 
-## Automated Gemini job classification
+## Gemini job classification into custom-defined categories
 
 Optionally define custom job categories in the
 **custom-categories.yaml** file, following the provided template.
