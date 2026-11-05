@@ -1,10 +1,11 @@
 import requests
 from requests import RequestException, JSONDecodeError
 
+from textwrap import dedent
 from typing import Any
 
 from student_job_tracker.core.config import TELEGRAM_BOT_CHAT_ID, TELEGRAM_BOT_TOKEN
-from student_job_tracker.models.job import JobPosting
+from student_job_tracker.models.notify_job import NotifyJob
 
 
 SEND_MESSAGE_API = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -13,6 +14,15 @@ SC_BASE_LINK = "https://www.sczg.unizg.hr/poslovi"
 
 TIMEOUT_DURATION = 5
 
+JOB_POSTING_STATUS_NOTIFY = {
+    "modified": "🔄 Ažuriran oglas!",
+    "new": "⚡ NOVI OGLAS!"
+}
+
+JOB_CATEGORY_TYPE = {
+    "custom": "✨",
+    "tracked": "⚙️"
+}
 
 class TelegramError(Exception):
     """General class for Telegram bot related exceptions"""
@@ -34,25 +44,34 @@ def send_notification(se: requests.Session, message_text: str) -> None:
     check_response_status(response.json())
 
 
-def new_jobs_notify(se: requests.Session, new_jobs: list[JobPosting]) -> None:
-    for job in new_jobs:
-        link = f"{SC_BASE_LINK}/{job.slug}"
-        message_text = f"⚡ NOVI OGLAS!\n\n{job.company_name}\n\n{job.job_title}\n\nSatnica: {job.hourly_rate}\n\nPredviđeni početak rada: {job.work_start}\n\n{link}"
-        send_notification(se, message_text)
+def construct_job_message(job: NotifyJob) -> str:
+    posting_status = JOB_POSTING_STATUS_NOTIFY[job.status]
+    category_type = JOB_CATEGORY_TYPE[job.category_type]
+    link = f"{SC_BASE_LINK}/{job.slug}"
 
+    message = f"""
+        {posting_status}\n
+        Kategorija: {job.category} {category_type}\n
+        Poslodavac: {job.company_name}\n
+        Posao: {job.job_title}\n
+        Satnica: {job.hourly_rate}\n
+        Početak rada: {job.work_start if job.work_start else "Nije navedeno"}
+        Završetak rada: {job.work_end if job.work_end else "Nije navedeno"}\n
+        Poveznica: {link}
+    """
 
-def modified_jobs_notify(se: requests.Session, modified_jobs: list[JobPosting]) -> None:
-    for job in modified_jobs:
-        link = f"{SC_BASE_LINK}/{job.slug}"
-        message_text = f"🔄 Promijenjen oglas!\n\n{job.company_name}\n\n{job.job_title}\n\nSatnica: {job.hourly_rate}\n\nPredviđeni početak rada: {job.work_start}\n\n{link}"
-        send_notification(se, message_text)
+    return dedent(message)
+
 
 # message data is sent via JSON in the request body
-def jobs_updates_notify(new_jobs: list[JobPosting], modified_jobs: list[JobPosting]) -> None:
+def jobs_updates_notify(notify_jobs: list[NotifyJob]) -> None:
     try:
+        # sort jobs so that most recently modified postings appear first
+        notify_jobs.sort(key=lambda job: job.last_modified, reverse=True)
         with requests.Session() as se:
-            new_jobs_notify(se, new_jobs)
-            modified_jobs_notify(se, modified_jobs)
+            for job in notify_jobs:
+                message_text = construct_job_message(job)
+                send_notification(se, message_text)
     except JSONDecodeError as exc:
         raise TelegramError("Error occurred trying to decode Telegram response body for notification") from exc
     except RequestException as exc:

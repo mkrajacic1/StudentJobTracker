@@ -1,14 +1,28 @@
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Literal
+
+import yaml
+from google.genai._gaos.models.getcredential import annotations
 from psycopg import DatabaseError
 from psycopg.rows import DictRow
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from datetime import datetime
-
+from student_job_tracker.core.config import ROOT_DIR
 from student_job_tracker.models.category import JobCategory
 from student_job_tracker.models.job import JobPosting
+from student_job_tracker.models.notify_job import NotifyJob
 from student_job_tracker.repositories import jobs
-from student_job_tracker.services.sc_api_scraper import scrape
 from student_job_tracker.services import telegram
+from student_job_tracker.services.gemini_decisions import (
+    gemini_categorize_job,
+    get_gemini_client,
+    GeminiAPIError
+)
+from student_job_tracker.services.telegram import TelegramError
+
+
+CUSTOM_CATEGORIES_FILE = "custom-categories.yaml"
 
 
 class DatabaseServiceError(Exception):
@@ -19,7 +33,81 @@ class TrackerError(Exception):
     """A general exception class for tracker service errors"""
 
 
-def notify_new_modified_jobs(pool: ConnectionPool, new_jobs: list[JobPosting], modified_jobs: list[JobPosting]) -> None:
+class NotificationError(Exception):
+    """Exception class for notification layer errors"""
+
+
+class LLMServiceError(Exception):
+    """Exception class for all errors related to the LLM categorization service"""
+
+
+class LLMJobProcessor:
+
+    CONFIDENCE_THRESHOLD = 0.7
+    UNCERTAIN_MESSAGE = "Neodređena - provjeriti"
+
+    def __init__(self, client, custom_categories, category_names, other_category, categorize):
+        self.client = client
+        self.custom_categories = custom_categories
+        self.category_names = category_names
+        self.other_category = other_category
+        self.categorize_method = categorize
+
+    def interpret_result(self, result: dict[str, Any]) -> str | None:
+        if result["confidence"] >= self.CONFIDENCE_THRESHOLD:
+            result_category = result["category"]
+            return self.category_names[result_category] if result_category != self.other_category else None
+
+        return self.UNCERTAIN_MESSAGE
+
+    def categorize(self, job) -> str | None:
+        try:
+            llm_result = self.categorize_method(self.client, job, self.custom_categories)
+        except GeminiAPIError as exc:
+            raise LLMServiceError("Error occurred trying to categorize jobs using the LLM service") from exc
+
+        category = self.interpret_result(llm_result)
+        return category
+
+
+    def close_client(self) -> None:
+        try:
+            self.client.close()
+        except GeminiAPIError as exc:
+            raise LLMServiceError("Error occurred trying to close the LLM API client") from exc
+
+
+def prepare_notify_job(job: JobPosting, status: Literal["new", "modified"], category_type: Literal["custom", "tracked"], category: str) -> NotifyJob:
+    return NotifyJob(
+        status = status,
+        last_modified = job.last_modified,
+        category_type = category_type,
+        category = category,
+        company_name = job.company_name,
+        job_title = job.job_title,
+        hourly_rate = job.hourly_rate,
+        work_start = job.work_start,
+        work_end = job.work_end,
+        slug = job.slug
+    )
+
+
+def select_notify_jobs(
+    jobs: list[JobPosting],
+    tracked_categories: dict[int, str],
+    job_status: Literal["modified", "new"],
+    notify_jobs: list[NotifyJob],
+    llm_processor: LLMJobProcessor | None) -> None:
+    for job in jobs:
+        if job.category_id in tracked_categories:
+            notify_jobs.append(prepare_notify_job(job, job_status, "tracked", tracked_categories[job.category_id]))
+        elif llm_processor is not None:
+            llm_category = llm_processor.categorize(job)
+            if llm_category is not None:
+                notify_jobs.append(prepare_notify_job(job, job_status, "custom", llm_category))
+
+
+def get_tracked_categories(pool: ConnectionPool) -> dict[int, str]:
     try:
         with pool.connection() as conn:
             tracked_categories = jobs.fetch_categories_status(conn)
@@ -28,11 +116,71 @@ def notify_new_modified_jobs(pool: ConnectionPool, new_jobs: list[JobPosting], m
     except DatabaseError as exc:
         raise DatabaseServiceError("A database error occurred trying to fetch tracked categories") from exc
 
-    tracked_categories = {category["category_id"] for category in tracked_categories if category["tracked_status"]}
+    return {category["category_id"]: category["category_name"] for category in tracked_categories if category["tracked_status"]}
 
-    tracked_new_jobs = [job for job in new_jobs if job.category_id in tracked_categories]
-    tracked_modified_jobs = [job for job in modified_jobs if job.category_id in tracked_categories]
-    telegram.jobs_updates_notify(tracked_new_jobs, tracked_modified_jobs)
+
+def create_llm_processor(custom_categories: list[dict[str, Any]], other_category: dict[str, str]) -> LLMJobProcessor:
+    try:
+        client = get_gemini_client()
+    except GeminiAPIError as exc:
+        raise LLMServiceError("Error occurred trying to open a LLM API client") from exc
+
+    custom_names = {}
+    clean_custom_categories = {}
+    for cat in custom_categories:
+        if not cat["enabled"]:
+            continue
+
+        custom_names[cat["id"]] = cat["name"]
+        clean_custom_categories[cat["id"]] = cat["description"]
+    clean_custom_categories[other_category["id"]] = other_category["description"]
+    other_name = other_category["id"]
+
+    return LLMJobProcessor(
+        client=client,
+        custom_categories=clean_custom_categories,
+        category_names=custom_names,
+        other_category=other_name,
+        categorize=gemini_categorize_job
+    )
+
+
+def load_custom_categories() -> tuple[bool, list[dict[str, Any]], dict[str, str]]:
+    custom_categories_path = f"{ROOT_DIR}/{CUSTOM_CATEGORIES_FILE}"
+    try:
+        with open(custom_categories_path, encoding="utf-8") as setup:
+           setup = yaml.safe_load(setup)
+    except yaml.YAMLError as exc:
+        raise TrackerError(f"Error occurred trying to parse {CUSTOM_CATEGORIES_FILE} file") from exc
+    except OSError as exc:
+        raise TrackerError(f"Error occurred trying to open {CUSTOM_CATEGORIES_FILE} file") from exc
+
+    use_llm = setup["llm_enabled"]
+    categories = setup["custom_categories"]
+    other_category = setup["other"]
+
+    return use_llm, categories, other_category
+
+
+def notify_new_modified_jobs(pool: ConnectionPool, new_jobs: list[JobPosting], modified_jobs: list[JobPosting]) -> None:
+    use_llm, custom_categories, other_category = load_custom_categories()
+
+    llm_processor = None
+    if use_llm:
+        llm_processor = create_llm_processor(custom_categories, other_category)
+
+    tracked_categories = get_tracked_categories(pool)
+    notify_jobs = []
+    select_notify_jobs(new_jobs, tracked_categories, "new", notify_jobs, llm_processor)
+    select_notify_jobs(modified_jobs, tracked_categories, "modified", notify_jobs, llm_processor)
+
+    if llm_processor is not None:
+        llm_processor.close_client()
+
+    try:
+        telegram.jobs_updates_notify(notify_jobs)
+    except TelegramError as exc:
+        raise NotificationError("Error occurred trying to send job updates notifications") from exc
 
 
 def find_deleted_jobs(jobs_from_snapshot: list[DictRow], scraped_jobs: set[int]) -> list[int]:
@@ -68,6 +216,7 @@ def track_jobs(pool: ConnectionPool, job_postings: list[JobPosting]):
 
     deleted_jobs = find_deleted_jobs(db_snapshot_jobs, scraped_jobs_ids)
     snapshot_jobs_last_modified = {job["job_id"]: job["last_modified"] for job in db_snapshot_jobs}
+
     new_jobs, modified_jobs = find_new_and_modified_jobs(job_postings, snapshot_jobs_last_modified)
 
     notify_new_modified_jobs(pool, new_jobs, modified_jobs)

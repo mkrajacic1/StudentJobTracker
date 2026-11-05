@@ -8,10 +8,11 @@ services:
       - ROOT_DIR=/app
     volumes:
       - ./logs:/app/logs
+      - ./custom-categories.yaml:/app/custom-categories.yaml:ro
     depends_on:
       db:
         condition: service_healthy
-  
+
   get_chat_id:
     build: .
     command: ["get_chat_id"]
@@ -19,7 +20,7 @@ services:
       - .env
     profiles:
       - setup
-  
+
   manage_categories:
     build: .
     command: ["manage_categories"]

@@ -8,10 +8,12 @@ version = "1.0.0"
 requires-python = ">= 3.12"
 dependencies = [
     "beautifulsoup4",
-    "python-dotenv",
-    "requests",
+    "google-genai",
     "psycopg[binary]",
-    "psycopg_pool"
+    "psycopg_pool",
+    "python-dotenv",
+    "PyYAML",
+    "requests",
 ]
 
 [project.optional-dependencies]

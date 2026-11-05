@@ -18,3 +18,6 @@ ROOT_DIR = os.getenv("ROOT_DIR", path.join(path.dirname(path.abspath(__file__)),
 # Telegram API keys
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 TELEGRAM_BOT_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+
+# Gemini API key
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]

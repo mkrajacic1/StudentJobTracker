@@ -14,7 +14,7 @@ logger.setLevel(logging.DEBUG)
 
 logs_file_path = os.path.join(ROOT_DIR, "logs", "scraper.log")
 rfh = RotatingFileHandler(
-    logs_file_path, 
+    logs_file_path,
     maxBytes=1024 * 1024,
     backupCount=3,
     encoding="utf-8"
@@ -47,8 +47,11 @@ def main():
     except tracker.TrackerError:
         error_message = "Error occurred in the tracker module"
         logger.exception(error_message)
-    except telegram.TelegramError:
-        error_message = "Error occurred in the Telegram Bot service"
+    except tracker.NotificationError:
+        error_message = "Error occurred in the Notification service"
+        logger.exception(error_message)
+    except tracker.LLMServiceError:
+        error_message = "Error occurred in the LLM service"
         logger.exception(error_message)
     except Exception:
         error_message = "Ambiguous error occurred"
@@ -61,10 +64,10 @@ def main():
                 telegram.success_notify()
                 logger.info("Successful job")
             else:
-                telegram.alert_notify(error_message)            
+                telegram.alert_notify(error_message)
         except telegram.TelegramError:
-            logger.exception("Telegram status message error")
-            
+            logger.exception("Telegram status message notification error")
+
 
 if __name__ == "__main__":
     main()

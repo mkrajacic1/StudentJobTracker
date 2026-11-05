@@ -1,0 +1,22 @@
+# Switch for the LLM functionality
+llm_enabled: false
+
+# List of categories the model will use to sort job postings
+custom_categories:
+  - id: category1_id_snake_case
+    name: Category1
+    description:
+      'Full description of the category provided to the LLM.'
+    enabled: false
+
+  - id: category2_id_snake_case
+    name: Category2
+    description:
+      'Full description of the category provided to the LLM.'
+    enabled: false
+
+# Other is mandatory so LLM has a default option if no other category fits
+other:
+  id: other
+  description:
+    'Instructions for the Model about using the fallback category.'

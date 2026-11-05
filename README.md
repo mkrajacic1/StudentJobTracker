@@ -8,15 +8,21 @@ StudentJobTracker is a **Python**-based service that monitors student job postin
 using a reverse-engineered public backend API as its data source.
 It incorporates request throttling to ensure responsible data collection.
 
-The service notifies users via **Telegram Bot API** about new and modified job opportunities
-within their selected tracked categories. It uses **PostgreSQL** for data persistence
+Users can select job categories for tracking from the list of pre-defined categories
+available on the student job platform, as well as define custom categories in the YAML 
+configuration file. **Gemini** model can then automatically classify job postings into 
+these custom-defined categories.
+
+The service notifies users via **Telegram Bot API** about new and updated job opportunities
+within the tracked categories. It uses **PostgreSQL** for data persistence
 and **Docker** for containerized deployment.
 
 ### Main features
 
 - Automated execution through **Windows Task Scheduler** or **cron**
-- CLI for managing tracked job categories
-- Telegram notifications for new and modified jobs, as well as system status alerts
+- Automated job classification into custom-defined categories using the Gemini Decisions API
+- CLI for managing pre-defined job categories tracking
+- Telegram notifications for new and updated jobs, as well as system status alerts
 - Docker-based deployment for portability across different environments
 - Centralized logging and error handling for easier troubleshooting
 
@@ -24,8 +30,6 @@ and **Docker** for containerized deployment.
 
 I am planning to eventually add the following features:
 
-- LLM integration for more accurate job classification  
-  and the ability to define custom tailored job preferences
 - Data analytics and job trends dashboard
 - Incorporate additional job posting data sources
 - Enable alternative notification mechanisms
@@ -37,6 +41,7 @@ I am planning to eventually add the following features:
 - **git**
 - **Docker**
 - **Telegram** app
+- Optional: **Gemini API** key
 
 #### Registering a Telegram Bot
 
@@ -58,6 +63,19 @@ Create the **.env** file inside the project directory.
 cd StudentJobTracker
 cp .env.example .env
 ```
+
+Create the **cutsom-categories.yaml** file inside the project directory.
+While custom defined job categories and LLM inference are optional,
+the configuration file is mandatory, and the template has the feature
+disabled by default.
+
+```bash
+# Inside the StudentJobTracker directory
+cp custom-categories.example.yaml custom-categories.yaml
+```
+
+For more info on defining custom categories and automatic
+LLM classification feature go to [Automated Gemini job classification](#automated_gemini_job_classification)
 
 Store your bot **authentication token** in .env.
 
@@ -98,6 +116,18 @@ If the available categories haven't been fetched yet, they can be retrieved auto
 ```bash
 docker compose run --rm manage_categories
 ```
+
+## Automated Gemini job classification
+
+Optionally define custom job categories in the
+**custom-categories.yaml** file, following the provided template.
+Each custom category must have the `enabled` field set to `true`
+to become available to the LLM for classification.
+
+By adding a valid **Gemini API** key to the **.env** file and
+changing the `llm_enabled` flag in the YAML config file to `true`
+automated Gemini job classification into the custom-defined categories
+will be enabled.
 
 ## Automate container execution
 
