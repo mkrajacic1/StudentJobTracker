@@ -72,7 +72,7 @@ TELEGRAM_BOT_TOKEN=<your-bot-token-goes-here>
 
 ### Custom categories YAML configuration
 
-Create the **cutsom-categories.yaml** file inside the project directory.
+Create the **custom-categories.yaml** file inside the project directory.
 While custom defined job categories and LLM inference are optional
 (the feature is disabled by default), the configuration file is mandatory.
 
@@ -82,7 +82,7 @@ cp custom-categories.example.yaml custom-categories.yaml
 ```
 
 For more info on defining custom categories and automatic
-LLM classification feature go to [Gemini job classification](#gemini-job-classification-into-custom-defined-categories)
+LLM classification feature see [Gemini job classification](#gemini-job-classification-into-custom-defined-categories)
 
 ### Get the Telegram chat id
 
