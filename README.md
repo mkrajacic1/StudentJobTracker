@@ -17,7 +17,7 @@ The service notifies users via **Telegram Bot API** about new and updated job op
 within the tracked categories. It uses **PostgreSQL** for data persistence
 and **Docker** for containerized deployment.
 
-### Main features
+## Main features
 
 - Automated execution through **Windows Task Scheduler** or **cron**
 - Automated job classification into custom-defined categories using the **Gemini Decisions API**
@@ -26,7 +26,7 @@ and **Docker** for containerized deployment.
 - Docker-based deployment for portability across different environments
 - Centralized logging and error handling for easier troubleshooting
 
-### Planned features
+## Planned features
 
 I am planning to eventually add the following features:
 
@@ -36,26 +36,26 @@ I am planning to eventually add the following features:
 
 ## Installation and setup
 
-#### Requirements
+### Requirements
 
 - **git**
 - **Docker**
 - **Telegram** app
 - Optional: **Gemini API** key
 
-#### Registering a Telegram Bot
+### Registering a Telegram Bot
 
 1. To get started, open [@BotFather](https://t.me/botfather) on Telegram
 2. Follow the instructions to create your bot
 3. Save the received **authentication token** which will be added to the project's **.env** file
 
-#### Clone the repository
+### Clone the repository
 
 ```bash
 git clone https://github.com/mkrajacic1/StudentJobTracker
 ```
 
-#### Environment file setup
+### Environment file setup
 
 Create the **.env** file inside the project directory.
 
@@ -70,7 +70,7 @@ Store your bot **authentication token** in .env.
 TELEGRAM_BOT_TOKEN=<your-bot-token-goes-here>
 ```
 
-#### Custom categories YAML configuration
+### Custom categories YAML configuration
 
 Create the **cutsom-categories.yaml** file inside the project directory.
 While custom defined job categories and LLM inference are optional
@@ -84,7 +84,7 @@ cp custom-categories.example.yaml custom-categories.yaml
 For more info on defining custom categories and automatic
 LLM classification feature go to [Gemini job classification](#gemini-job-classification-into-custom-defined-categories)
 
-#### Get the Telegram chat id
+### Get the Telegram chat id
 
 To get your Telegram bot **chat id** you can use docker to run the **_get_chat_id_** service container.
 
@@ -98,7 +98,7 @@ Save the chat id to .env.
 TELEGRAM_CHAT_ID=<your-chat_id-goes-here>
 ```
 
-#### Optional: run the main service
+### Optional: run the main service
 
 You can manually start the scraper service container, to run once.
 This will populate the empty Postgres database.
@@ -107,7 +107,7 @@ This will populate the empty Postgres database.
 docker compose up -d
 ```
 
-#### Choose categories to track
+### Choose categories to track
 
 Run the **_manage_categories_** service container.  
 If the available categories haven't been fetched yet, they can be retrieved automatically.
