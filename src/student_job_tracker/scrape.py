@@ -1,30 +1,27 @@
 import logging
-from logging.handlers import RotatingFileHandler
 import os
+from logging.handlers import RotatingFileHandler
 
 from student_job_tracker.core import db
 from student_job_tracker.core.config import ROOT_DIR
-from student_job_tracker.services import tracker
-from student_job_tracker.services import sc_api_scraper
-from student_job_tracker.services import telegram
-
+from student_job_tracker.services import sc_api_scraper, telegram, tracker
 
 logger = logging.getLogger("StudentJobTracker")
 logger.setLevel(logging.DEBUG)
 
 logs_file_path = os.path.join(ROOT_DIR, "logs", "scraper.log")
 rfh = RotatingFileHandler(
-    logs_file_path,
-    maxBytes=1024 * 1024,
-    backupCount=3,
-    encoding="utf-8"
+    logs_file_path, maxBytes=1024 * 1024, backupCount=3, encoding="utf-8"
 )
 rfh.setLevel(logging.DEBUG)
 
-formatter = logging.Formatter('%(asctime)s %(name)s: %(levelname)s: %(message)s', datefmt="%Y-%m-%d %H:%M:%S")
+formatter = logging.Formatter(
+    "%(asctime)s %(name)s: %(levelname)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+)
 rfh.setFormatter(formatter)
 
 logger.addHandler(rfh)
+
 
 # Main entry point of the program
 def main():

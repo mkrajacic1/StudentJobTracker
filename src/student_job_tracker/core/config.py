@@ -1,6 +1,7 @@
-import dotenv
 import os
 from os import path
+
+import dotenv
 
 dotenv.load_dotenv()
 
@@ -13,7 +14,9 @@ PASSWORD = os.environ["DB_PASSWORD"]
 CONN_STRING = f"postgresql://{USER}:{PASSWORD}@{HOST}/{DB_NAME}"
 
 # path to root dir to access logs
-ROOT_DIR = os.getenv("ROOT_DIR", path.join(path.dirname(path.abspath(__file__)), "..", ".." ,".."))
+ROOT_DIR = os.getenv(
+    "ROOT_DIR", path.join(path.dirname(path.abspath(__file__)), "..", "..", "..")
+)
 
 # Telegram API keys
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]

@@ -1,13 +1,11 @@
-from google import genai
-from google.genai import errors
-from google.genai.decisions import Answer
-
 from textwrap import dedent
 from typing import Any
 
+from google import genai
+from google.genai import errors
+
 from student_job_tracker.core.config import GEMINI_API_KEY
 from student_job_tracker.models.job import JobPosting
-
 
 API_VERSION = "v1beta"
 
@@ -23,9 +21,13 @@ class GeminiAPIError(Exception):
 
 def get_gemini_client() -> genai.Client:
     try:
-        return genai.Client(http_options={"api_version": API_VERSION}, api_key=GEMINI_API_KEY)
+        return genai.Client(
+            http_options={"api_version": API_VERSION}, api_key=GEMINI_API_KEY
+        )
     except errors.APIError as exc:
-        raise GeminiAPIError("Error occurred trying to open a Gemini API client") from exc
+        raise GeminiAPIError(
+            "Error occurred trying to open a Gemini API client"
+        ) from exc
 
 
 def extract_job_input(job_posting: JobPosting) -> str:
@@ -48,7 +50,11 @@ def extract_job_input(job_posting: JobPosting) -> str:
     return dedent(job_input).strip()
 
 
-def gemini_categorize_job(gemini_client: genai.Client, job_posting: JobPosting, custom_categories: dict[str, str]) -> dict[str, Any]:
+def gemini_categorize_job(
+    gemini_client: genai.Client,
+    job_posting: JobPosting,
+    custom_categories: dict[str, str],
+) -> dict[str, Any]:
     job_input = extract_job_input(job_posting)
     try:
         result = gemini_client.decisions.create(
@@ -58,18 +64,19 @@ def gemini_categorize_job(gemini_client: genai.Client, job_posting: JobPosting, 
                 QUESTION: {
                     "type": "choice",
                     "instructions": INSTRUCTIONS,
-                    "criteria": custom_categories
+                    "criteria": custom_categories,
                 }
-            }
+            },
         )
     except errors.APIError as exc:
-        raise GeminiAPIError("Error occurred while calling the Gemini API for job categorization") from exc
+        raise GeminiAPIError(
+            "Error occurred while calling the Gemini API for job categorization"
+        ) from exc
 
     try:
         answer = result.answers[QUESTION]
-        return {
-            "confidence": answer.confidence,
-            "category": answer.choice
-        }
+        return {"confidence": answer.confidence, "category": answer.choice}
     except (AttributeError, KeyError) as exc:
-        raise GeminiAPIError("Error occurred trying to interpret the GeminiAPI response") from exc
+        raise GeminiAPIError(
+            "Error occurred trying to interpret the GeminiAPI response"
+        ) from exc

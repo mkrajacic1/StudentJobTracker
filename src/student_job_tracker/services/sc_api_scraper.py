@@ -1,17 +1,16 @@
-from bs4 import BeautifulSoup
-import requests
-from requests import Session, RequestException, JSONDecodeError
-
-from datetime import datetime
-from html.parser import HTMLParser
 import json
 import time
-from typing import Any
 import unicodedata
+from datetime import datetime
+from html.parser import HTMLParser
+from typing import Any
+
+import requests
+from bs4 import BeautifulSoup
+from requests import JSONDecodeError, RequestException, Session
 
 from student_job_tracker.models.category import JobCategory
 from student_job_tracker.models.job import JobPosting
-
 
 REFERER = "https://www.sczg.unizg.hr/"
 SC_ROOT_URL = "https://www.sczg.unizg.hr/"
@@ -36,7 +35,7 @@ class MyHTMLParser(HTMLParser):
         self.parts.append(data)
 
     def get_text(self) -> str:
-        return ' '.join(self.parts)
+        return " ".join(self.parts)
 
 
 def text_from_html(html: str) -> str:
@@ -44,7 +43,7 @@ def text_from_html(html: str) -> str:
     parser.feed(html)
     text = parser.get_text()
     text = unicodedata.normalize("NFC", text)
-    text = ' '.join(text.split())
+    text = " ".join(text.split())
     return text
 
 
@@ -101,11 +100,7 @@ def parse_category(category: dict) -> JobCategory:
     slug = category["slug"].strip()
     category_name = category["name"].strip()
 
-    return JobCategory(
-        category_id=category_id,
-        slug=slug,
-        category_name=category_name
-    )
+    return JobCategory(category_id=category_id, slug=slug, category_name=category_name)
 
 
 def parse_categories(categories: list[dict]) -> list[JobCategory]:
@@ -116,14 +111,18 @@ def scrape_categories(initial_jobs_data: Any) -> list[JobCategory]:
     try:
         categories = initial_jobs_data["pageProps"]["categories"]
     except KeyError as exc:
-        raise ScraperError("Categories key was not found in the initial jobs data json") from exc
+        raise ScraperError(
+            "Categories key was not found in the initial jobs data json"
+        ) from exc
 
     try:
         all_categories = parse_categories(categories)
     except KeyError as exc:
         raise ScraperError("Invalid key in a job category dictionary") from exc
     except (ValueError, TypeError) as exc:
-        raise ScraperError("Invalid value encountered while parsing job categories") from exc
+        raise ScraperError(
+            "Invalid value encountered while parsing job categories"
+        ) from exc
 
     return all_categories
 
@@ -132,7 +131,7 @@ def fetch_paginated_jobs(se: Session, total_pages: int) -> list[Any]:
     se.headers.update({"Referer": REFERER})
     paginated_jobs = []
     for page_num in range(2, total_pages + 1):
-        time_ms= round(time.time_ns() / 1000000)
+        time_ms = round(time.time_ns() / 1000000)
         page_params = {
             "per_page": 30,
             "page": page_num,
@@ -140,18 +139,24 @@ def fetch_paginated_jobs(se: Session, total_pages: int) -> list[Any]:
             "allowed_sc": "true",
             "orderby": "modified",
             "filter_by_date": "true",
-            "order": "desc"
+            "order": "desc",
         }
         try:
-            page_response = se.get(SUBSEQUENT_PAGES, timeout=TIMEOUT_DURATION, params=page_params)
+            page_response = se.get(
+                SUBSEQUENT_PAGES, timeout=TIMEOUT_DURATION, params=page_params
+            )
             page_response.raise_for_status()
         except RequestException as exc:
-            raise ScraperError(f"An error occurred trying to fetch the {page_num}. page of jobs") from exc
+            raise ScraperError(
+                f"An error occurred trying to fetch the {page_num}. page of jobs"
+            ) from exc
 
         try:
             paginated_jobs.append(page_response.json())
         except JSONDecodeError as exc:
-            raise ScraperError(f"Unable to decode response json from {page_num}. page of jobs") from exc
+            raise ScraperError(
+                f"Unable to decode response json from {page_num}. page of jobs"
+            ) from exc
 
         if page_num != total_pages:
             time.sleep(TIME_BETWEEN_REQUESTS)
@@ -165,7 +170,9 @@ def fetch_initial_jobs_data(se: Session, initial_jobs_url: str) -> Any:
         initial_jobs_response = se.get(initial_jobs_url, timeout=TIMEOUT_DURATION)
         initial_jobs_response.raise_for_status()
     except RequestException as exc:
-        raise ScraperError("An error occurred trying to fetch the initial jobs page") from exc
+        raise ScraperError(
+            "An error occurred trying to fetch the initial jobs page"
+        ) from exc
 
     try:
         initial_jobs_data = initial_jobs_response.json()
@@ -174,15 +181,18 @@ def fetch_initial_jobs_data(se: Session, initial_jobs_url: str) -> Any:
 
     return initial_jobs_data
 
+
 # scrapes the up-to-date NextJS buildId to craft a functioning API endpoint URL
 def scrape_initial_jobs_url(root_document: str) -> str:
-    soup = BeautifulSoup(root_document, 'html.parser')
+    soup = BeautifulSoup(root_document, "html.parser")
     next_data = soup.find(id="__NEXT_DATA__").get_text()
     try:
         next_data = json.loads(next_data)
         build_id = next_data["buildId"]
     except json.JSONDecodeError as exc:
-        raise ScraperError("An error occurred trying to decode json from the '__NEXT_DATA__' script") from exc
+        raise ScraperError(
+            "An error occurred trying to decode json from the '__NEXT_DATA__' script"
+        ) from exc
     except KeyError as exc:
         raise ScraperError("Key 'buildId' not found in the next_data json") from exc
 
@@ -194,7 +204,9 @@ def fetch_root_document(se: Session) -> str:
         root_response = se.get(SC_ROOT_URL, timeout=TIMEOUT_DURATION)
         root_response.raise_for_status()
     except RequestException as exc:
-        raise ScraperError("An error occurred trying to fetch the SC root document") from exc
+        raise ScraperError(
+            "An error occurred trying to fetch the SC root document"
+        ) from exc
 
     return root_response.text
 
@@ -212,6 +224,7 @@ def scrape_initial_jobs_data(se: Session) -> Any:
 
     return initial_jobs_data
 
+
 # sleep intervals added between API calls to scrape politely
 def scrape() -> tuple[list[JobPosting], list[JobCategory]]:
     with requests.Session() as se:
@@ -220,9 +233,13 @@ def scrape() -> tuple[list[JobPosting], list[JobCategory]]:
         try:
             total_pages = int(initial_jobs_data["pageProps"]["totalPages"])
         except KeyError as exc:
-            raise ScraperError("Total pages key was not found in the initial jobs data json") from exc
+            raise ScraperError(
+                "Total pages key was not found in the initial jobs data json"
+            ) from exc
         except (ValueError, TypeError) as exc:
-            raise ScraperError("Wrong value for number of total job pages; expected int") from exc
+            raise ScraperError(
+                "Wrong value for number of total job pages; expected int"
+            ) from exc
 
         time.sleep(TIME_BETWEEN_REQUESTS)
         paginated_jobs = fetch_paginated_jobs(se, total_pages)
@@ -232,7 +249,9 @@ def scrape() -> tuple[list[JobPosting], list[JobCategory]]:
     try:
         initial_jobs = initial_jobs_data["pageProps"]["initialJobs"]
     except KeyError as exc:
-        raise ScraperError("Initial jobs list key was not found in the jobs data json") from exc
+        raise ScraperError(
+            "Initial jobs list key was not found in the jobs data json"
+        ) from exc
 
     # need to flatten the jobs list to 1-D before parsing
     paginated_jobs = [job for job_list in paginated_jobs for job in job_list]

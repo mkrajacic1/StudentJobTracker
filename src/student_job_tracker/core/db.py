@@ -9,9 +9,8 @@ class ConnectionError(Exception):
 
 def get_connection_pool() -> ConnectionPool:
     try:
-        return ConnectionPool(
-            CONN_STRING,
-            min_size=1
-        )
+        return ConnectionPool(CONN_STRING, min_size=1)
     except Exception as exc:
-        raise ConnectionError("An error occurred trying to create a database connection pool") from exc
+        raise ConnectionError(
+            "An error occurred trying to create a database connection pool"
+        ) from exc

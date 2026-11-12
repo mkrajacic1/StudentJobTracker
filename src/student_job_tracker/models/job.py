@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+
 @dataclass
 class JobPosting:
     job_id: int
@@ -41,5 +42,5 @@ class JobPosting:
             self.job_description,
             self.applicant_profile,
             self.required_skills,
-            self.preferred_skills
+            self.preferred_skills,
         ]

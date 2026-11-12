@@ -1,12 +1,11 @@
-import requests
-from requests import RequestException, JSONDecodeError
-
 from textwrap import dedent
 from typing import Any
 
+import requests
+from requests import JSONDecodeError, RequestException
+
 from student_job_tracker.core.config import TELEGRAM_BOT_CHAT_ID, TELEGRAM_BOT_TOKEN
 from student_job_tracker.models.notify_job import NotifyJob
-
 
 SEND_MESSAGE_API = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
 
@@ -14,18 +13,14 @@ SC_BASE_LINK = "https://www.sczg.unizg.hr/poslovi"
 
 TIMEOUT_DURATION = 5
 
-JOB_POSTING_STATUS_NOTIFY = {
-    "modified": "🔄 Ažuriran oglas!",
-    "new": "⚡ NOVI OGLAS!"
-}
+JOB_POSTING_STATUS_NOTIFY = {"modified": "🔄 Ažuriran oglas!", "new": "⚡ NOVI OGLAS!"}
 
-JOB_CATEGORY_TYPE = {
-    "custom": "✨",
-    "tracked": "⚙️"
-}
+JOB_CATEGORY_TYPE = {"custom": "✨", "tracked": "⚙️"}
+
 
 class TelegramError(Exception):
     """General class for Telegram bot related exceptions"""
+
 
 # raises a TelegramError exception if the message wasn't sent properly
 def check_response_status(response_json: Any) -> None:
@@ -73,9 +68,13 @@ def jobs_updates_notify(notify_jobs: list[NotifyJob]) -> None:
                 message_text = construct_job_message(job)
                 send_notification(se, message_text)
     except JSONDecodeError as exc:
-        raise TelegramError("Error occurred trying to decode Telegram response body for notification") from exc
+        raise TelegramError(
+            "Error occurred trying to decode Telegram response body for notification"
+        ) from exc
     except RequestException as exc:
-        raise TelegramError("An error occurred attempting to send a notification via Telegram bot") from exc
+        raise TelegramError(
+            "An error occurred attempting to send a notification via Telegram bot"
+        ) from exc
 
 
 def alert_notify(alert_message: str) -> None:
@@ -86,9 +85,13 @@ def alert_notify(alert_message: str) -> None:
         response.raise_for_status()
         check_response_status(response.json())
     except JSONDecodeError as exc:
-        raise TelegramError("Error occurred trying to decode Telegram response body for warning message") from exc
+        raise TelegramError(
+            "Error occurred trying to decode Telegram response body for warning message"
+        ) from exc
     except RequestException as exc:
-        raise TelegramError("Error occurred attempting to send a warning message") from exc
+        raise TelegramError(
+            "Error occurred attempting to send a warning message"
+        ) from exc
 
 
 def success_notify() -> None:
@@ -99,6 +102,10 @@ def success_notify() -> None:
         response.raise_for_status()
         check_response_status(response.json())
     except JSONDecodeError as exc:
-        raise TelegramError("Error occurred trying to decode Telegram response body for success message") from exc
+        raise TelegramError(
+            "Error occurred trying to decode Telegram response body for success message"
+        ) from exc
     except RequestException as exc:
-        raise TelegramError("Error occurred attempting to send a success message") from exc
+        raise TelegramError(
+            "Error occurred attempting to send a success message"
+        ) from exc

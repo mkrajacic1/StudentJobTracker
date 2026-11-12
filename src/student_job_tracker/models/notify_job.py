@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
+
 @dataclass
 class NotifyJob:
     status: Literal["modified", "new"]
