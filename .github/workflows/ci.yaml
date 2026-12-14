@@ -4,6 +4,15 @@ on:
   push:
   pull_request:
 
+env:
+  DB_HOST: db
+  DB_NAME: tracker-db
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+  TELEGRAM_BOT_TOKEN: telegram-token
+  TELEGRAM_CHAT_ID: chat-id
+  GEMINI_API_KEY: gemini:key
+
 jobs:
   quality-checks:
     runs-on: ubuntu-latest
