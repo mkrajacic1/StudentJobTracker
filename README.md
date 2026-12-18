@@ -6,8 +6,7 @@ An automated student job posting tracking service.
 
 ## Description
 
-StudentJobTracker is a **Python**-based service that monitors student job postings
-using a reverse-engineered public backend API as its data source.
+StudentJobTracker is a Python-based service that monitors job postings on a student job platform.
 It incorporates request throttling to ensure responsible data collection.
 
 Users can select job categories for tracking from the list of pre-defined categories
