@@ -35,14 +35,14 @@ def extract_job_input(job_posting: JobPosting) -> str:
     description = job_posting.job_description
     profile = job_posting.applicant_profile
     required_skills = job_posting.required_skills
-    preffered_skills = job_posting.preferred_skills
+    preferred_skills = job_posting.preferred_skills
 
     job_input = f"""
         Naziv pozicije: {title}.
         Opis posla: {description}.
         Opis prikladnog kandidata: {profile}.
         Tražene vještine: {required_skills}.
-        Poželjne vještine: {preffered_skills}.
+        Poželjne vještine: {preferred_skills}.
         Početak posla: {job_posting.work_start}
         Završetak posla: {job_posting.work_end}
     """

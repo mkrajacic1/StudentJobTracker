@@ -17,7 +17,6 @@ SC_ROOT_URL = "https://www.sczg.unizg.hr/"
 SC_JOBS_URL_SUFFIX = "hr/poslovi.json"
 SUBSEQUENT_PAGES = "https://www.sczg.unizg.hr/wp-json/wp/v2/jobs"
 TIMEOUT_DURATION = 5
-JOB_BASE_URL = "https://www.sczg.unizg.hr/poslovi/"
 TIME_BETWEEN_REQUESTS = 1
 
 

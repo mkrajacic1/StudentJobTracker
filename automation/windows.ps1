@@ -1,7 +1,7 @@
 # This powershell script is used to execute a scraping job automatically
 
-# First change directory the project root, where the compose file is located
-$ProjectRoot = Split-Path $PSScriptRoot -Parent 
+# First change directory to the project root, where the compose file is located
+$ProjectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $ProjectRoot
 
 # Run the docker commands to perform a scraping job and clean up afterwards
