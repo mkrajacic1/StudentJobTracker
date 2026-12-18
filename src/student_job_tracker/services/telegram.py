@@ -13,7 +13,7 @@ SC_BASE_LINK = "https://www.sczg.unizg.hr/poslovi"
 
 TIMEOUT_DURATION = 5
 
-JOB_POSTING_STATUS_NOTIFY = {"modified": "🔄 Ažuriran oglas!", "new": "⚡ NOVI OGLAS!"}
+JOB_POSTING_STATUS_NOTIFY = {"modified": "🔄 Ažuriran oglas!", "new": "🚀 NOVI OGLAS!"}
 
 JOB_CATEGORY_TYPE = {"custom": "✨", "tracked": "⚙️"}
 
@@ -27,16 +27,28 @@ def check_response_status(response_json: Any) -> None:
     status = response_json["ok"]
     if not status:
         failure_description = response_json["description"]
+        error_code = response_json["error_code"]
         exc = TelegramError("Unsuccessful Telegram message")
-        exc.add_note(failure_description)
+        exc.add_note(f"{error_code}: {failure_description}")
         raise exc
 
 
 def send_notification(se: requests.Session, message_text: str) -> None:
     data = {"chat_id": TELEGRAM_BOT_CHAT_ID, "text": message_text}
-    response = se.post(SEND_MESSAGE_API, json=data, timeout=TIMEOUT_DURATION)
-    response.raise_for_status()
-    check_response_status(response.json())
+    try:
+        response = se.post(SEND_MESSAGE_API, json=data, timeout=TIMEOUT_DURATION)
+        check_response_status(response.json())
+        response.raise_for_status()
+    except JSONDecodeError:
+        exc = TelegramError(
+            "Error occurred trying to decode Telegram response body for notification message"
+        )
+        exc.add_note(f"Message text in the notification: {message_text}")
+        raise exc from None
+    except RequestException:
+        exc = TelegramError("Error occurred attempting to send a notification message")
+        exc.add_note(f"Message text in the notification: {message_text}")
+        raise exc from None
 
 
 def construct_job_message(job: NotifyJob) -> str:
@@ -60,52 +72,21 @@ def construct_job_message(job: NotifyJob) -> str:
 
 # message data is sent via JSON in the request body
 def jobs_updates_notify(notify_jobs: list[NotifyJob]) -> None:
-    try:
-        # sort jobs so that most recently modified postings appear first
-        notify_jobs.sort(key=lambda job: job.last_modified, reverse=True)
-        with requests.Session() as se:
-            for job in notify_jobs:
-                message_text = construct_job_message(job)
-                send_notification(se, message_text)
-    except JSONDecodeError as exc:
-        raise TelegramError(
-            "Error occurred trying to decode Telegram response body for notification"
-        ) from exc
-    except RequestException as exc:
-        raise TelegramError(
-            "An error occurred attempting to send a notification via Telegram bot"
-        ) from exc
+    # sort jobs so that most recently modified postings appear first
+    notify_jobs.sort(key=lambda job: job.last_modified, reverse=True)
+    with requests.Session() as se:
+        for job in notify_jobs:
+            message_text = construct_job_message(job)
+            send_notification(se, message_text)
 
 
 def alert_notify(alert_message: str) -> None:
     alert_message = f"⚠️ System alert ⚠️\n\n{alert_message}"
-    data = {"chat_id": TELEGRAM_BOT_CHAT_ID, "text": alert_message}
-    try:
-        response = requests.post(SEND_MESSAGE_API, json=data, timeout=TIMEOUT_DURATION)
-        response.raise_for_status()
-        check_response_status(response.json())
-    except JSONDecodeError as exc:
-        raise TelegramError(
-            "Error occurred trying to decode Telegram response body for warning message"
-        ) from exc
-    except RequestException as exc:
-        raise TelegramError(
-            "Error occurred attempting to send a warning message"
-        ) from exc
+    with requests.Session() as se:
+        send_notification(se, alert_message)
 
 
 def success_notify() -> None:
-    success_message = "🟢 Uspješno obavljen pregled oglasa!"
-    data = {"chat_id": TELEGRAM_BOT_CHAT_ID, "text": success_message}
-    try:
-        response = requests.post(SEND_MESSAGE_API, json=data, timeout=TIMEOUT_DURATION)
-        response.raise_for_status()
-        check_response_status(response.json())
-    except JSONDecodeError as exc:
-        raise TelegramError(
-            "Error occurred trying to decode Telegram response body for success message"
-        ) from exc
-    except RequestException as exc:
-        raise TelegramError(
-            "Error occurred attempting to send a success message"
-        ) from exc
+    success_message = "✅ Uspješno obavljen pregled oglasa!"
+    with requests.Session() as se:
+        send_notification(se, success_message)
