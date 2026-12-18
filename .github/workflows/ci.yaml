@@ -11,7 +11,7 @@ env:
   DB_PASSWORD: postgres
   TELEGRAM_BOT_TOKEN: telegram-token
   TELEGRAM_CHAT_ID: chat-id
-  GEMINI_API_KEY: gemini:key
+  GEMINI_API_KEY: gemini-key
 
 jobs:
   quality-checks:
@@ -38,7 +38,7 @@ jobs:
         run: ruff format --check .
 
       - name: Run tests
-        run: pytest tests/html_parser_test.py tests/tracker_test.py
+        run: pytest tests/unit
 
       - name: Build Docker image
         run: docker build -t studentjobtracker .
