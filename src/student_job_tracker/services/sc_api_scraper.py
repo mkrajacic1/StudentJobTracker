@@ -184,7 +184,11 @@ def fetch_initial_jobs_data(se: Session, initial_jobs_url: str) -> Any:
 # scrapes the up-to-date NextJS buildId to craft a functioning API endpoint URL
 def scrape_initial_jobs_url(root_document: str) -> str:
     soup = BeautifulSoup(root_document, "html.parser")
-    next_data = soup.find(id="__NEXT_DATA__").get_text()
+    next_data = soup.find(id="__NEXT_DATA__")
+    if next_data is None:
+        raise ScraperError("__NEXT_DATA__ not found in root jobs document")
+    next_data = next_data.get_text()
+
     try:
         next_data = json.loads(next_data)
         build_id = next_data["buildId"]
