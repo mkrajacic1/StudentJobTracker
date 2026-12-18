@@ -41,7 +41,7 @@ def main():
     except requests.JSONDecodeError as exc:
         print("Update response body invalid, couldn't deserialize JSON:", exc)
     except requests.RequestException as exc:
-        print("An error occured trying to fetch updates from the Bot:", exc)
+        print("An error occurred trying to fetch updates from the Bot:", exc)
     else:
         if not update["result"]:
             print(

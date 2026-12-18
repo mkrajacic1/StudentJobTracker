@@ -159,5 +159,5 @@ Task Action configuration:
 - Program/script: powershell.exe
 - Add argument: C:\path\to\project\automation\windows.ps1
 
-**Tip**: In task _General_ settings, under _Security Options_ select the task to run wheter the user is logged on or not.
+**Tip**: In task _General_ settings, under _Security Options_ select the task to run whether the user is logged on or not.
 This will run the task in the background so no terminal window pops up.

@@ -7,7 +7,7 @@ script_parent_dir="$(dirname "$(dirname "$BASH_SOURCE")")"
 cd "$script_parent_dir"
 
 # Run the docker commands to perform a scraping job and clean up afterwards
-# Run conatiners in the background so they aren't blocking further command execution
+# Run containers in the background so they aren't blocking further command execution
 docker compose up -d
 docker compose wait scraper
 docker compose down
