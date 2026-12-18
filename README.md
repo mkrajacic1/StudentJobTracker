@@ -25,7 +25,7 @@ and **Docker** for containerized deployment.
 - CLI for managing pre-defined job categories tracking
 - Telegram notifications for new and updated jobs, as well as system status alerts
 - Docker-based deployment for portability across different environments
-- **GitHub Actions** CI workflow that automatically runs tests and checks code quality through linting and formatting validation
+- **GitHub Actions** CI workflow that automatically runs tests, checks code quality through linting and formatting validation and builds Docker image
 - Centralized logging and error handling for easier troubleshooting
 
 ## Planned features
