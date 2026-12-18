@@ -1,5 +1,7 @@
 # Student Job Tracker
 
+[![Python CI](https://github.com/mkrajacic1/StudentJobTracker/actions/workflows/ci.yaml/badge.svg)](https://github.com/mkrajacic1/StudentJobTracker/actions/workflows/ci.yaml)
+
 An automated student job posting tracking service.
 
 ## Description
