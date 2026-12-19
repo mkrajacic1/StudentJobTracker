@@ -68,6 +68,7 @@ class LLMJobProcessor:
                 self.client, job, self.custom_categories
             )
         except GeminiAPIError as exc:
+            self.close_client()
             raise LLMServiceError(
                 "Error occurred trying to categorize jobs using the LLM service"
             ) from exc
@@ -78,7 +79,7 @@ class LLMJobProcessor:
     def close_client(self) -> None:
         try:
             self.client.close()
-        except GeminiAPIError as exc:
+        except Exception as exc:
             raise LLMServiceError(
                 "Error occurred trying to close the LLM API client"
             ) from exc

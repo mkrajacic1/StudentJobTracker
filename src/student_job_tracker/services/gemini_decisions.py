@@ -2,7 +2,6 @@ from textwrap import dedent
 from typing import Any
 
 from google import genai
-from google.genai import errors
 
 from student_job_tracker.core.config import GEMINI_API_KEY
 from student_job_tracker.models.job import JobPosting
@@ -24,7 +23,7 @@ def get_gemini_client() -> genai.Client:
         return genai.Client(
             http_options={"api_version": API_VERSION}, api_key=GEMINI_API_KEY
         )
-    except errors.APIError as exc:
+    except Exception as exc:
         raise GeminiAPIError(
             "Error occurred trying to open a Gemini API client"
         ) from exc
@@ -68,7 +67,7 @@ def gemini_categorize_job(
                 }
             },
         )
-    except errors.APIError as exc:
+    except Exception as exc:
         raise GeminiAPIError(
             "Error occurred while calling the Gemini API for job categorization"
         ) from exc
